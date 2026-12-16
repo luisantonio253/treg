@@ -1,0 +1,33 @@
+services:
+  treg:
+    build:
+      context: https://github.com
+    container_name: treg-server
+    restart: unless-stopped
+    ports:
+      - "18790:18790"
+    environment:
+      TREG_DATABASE_URL: postgresql://treg:treg123@db:5432/treg
+      TREG_PUBLIC_URL: http://localhost:18790
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:16-alpine
+    container_name: treg-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: treg
+      POSTGRES_PASSWORD: treg123
+      POSTGRES_DB: treg
+    volumes:
+      - treg_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U treg"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  treg_pgdata:
